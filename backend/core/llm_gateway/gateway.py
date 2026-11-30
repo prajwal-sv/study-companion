@@ -1,0 +1,50 @@
+import logging
+import time
+
+import httpx
+
+from backend.core.config import get_setting
+from backend.core.db.database import SessionLocal
+from backend.core.db.models import LlmUsage
+
+# Show log messages in the terminal
+logging.basicConfig(level=logging.INFO)
+
+def save_usage(feature, model, tokens_in, tokens_out, latency_ms):
+    db = SessionLocal()
+    row = LlmUsage(feature=feature, model=model, tokens_in=tokens_in,
+                   tokens_out=tokens_out, cost=0, latency_ms=latency_ms)
+    db.add(row)
+    db.commit()
+    db.close()
+
+
+def generate(prompt , feature="test"):
+    model = get_setting("LLM_MODEL")
+    url = get_setting("LLM_BASE_URL") + "/chat/completions"
+    headers = {"Authorization": "Bearer " + get_setting("LLM_API_KEY")}
+    body = {"model": model, "messages": [{"role": "user", "content": prompt}]}
+
+    for attempt in range(3):
+        start = time.time()
+
+        response = httpx.post(url , headers=headers , json=body , timeout=60)
+        if response.status_code == 200:
+            break
+        logging.warning("Try %s failed: status %s", attempt + 1, response.status_code)
+
+    if response.status_code != 200:
+        raise RuntimeError(f"LLM call failed: {response.status_code} {response.text}")
+
+
+    data = response.json()
+    usage = data.get("usage" ,{})
+    tokens_in = usage.get("promot_token",0)
+    tokens_out = usage.get("completion_token",0)
+    latency_ms = int((time.time()-start)*1000)
+
+    save_usage(feature, model, tokens_in, tokens_out, latency_ms)
+    
+    logging.info("LLM ok: %s tokens in, %s out, %s ms", tokens_in, tokens_out, latency_ms)
+
+    return data["choices"][0]["message"]["content"]
