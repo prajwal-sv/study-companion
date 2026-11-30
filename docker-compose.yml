@@ -1,0 +1,22 @@
+services:
+  # Postgres database; the user, password and name match your .env file
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: studyuser
+      POSTGRES_PASSWORD: studypass
+      POSTGRES_DB: studydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # Redis, used later for jobs and caching
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+# Named volume so database data survives restarts
+volumes:
+  pgdata:
