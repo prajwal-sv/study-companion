@@ -1,16 +1,27 @@
-from datetime import datetime
-
-from sqlalchemy import Column, DateTime, Integer, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, func
 
 from backend.core.db.database import Base
 
+
+# The users table: one row per user (SQLAlchemy needs a class here)
 class User(Base):
-    __tablename__ = "user"
+    __tablename__ = "users"
 
-    id = Column(Integer , primary_key = True)
-
-    email = Column(String , unique = True)
-
-    password_hash = Column(String)
+    id = Column(Integer, primary_key=True)
+    email = Column(String, unique=True)
+    password_hash = Column(String)  # we store a hash, never the real password
     created_at = Column(DateTime, server_default=func.now())
+
+
+# The llm_usage table: one row per AI call, for tracking cost and speed
+class LlmUsage(Base):
+    __tablename__ = "llm_usage"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    feature = Column(String)
+    model = Column(String)
+    tokens_in = Column(Integer)
+    tokens_out = Column(Integer)
+    cost = Column(Float)
+    latency_ms = Column(Integer)
