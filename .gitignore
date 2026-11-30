@@ -1,0 +1,11 @@
+# Python junk files that should never be saved in Git
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets: the spec says never put them in git
+.env
+
+# Editor and system files
+.vscode/
+.DS_Store
