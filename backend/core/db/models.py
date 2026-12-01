@@ -2,6 +2,7 @@ from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Tex
 
 from backend.core.db.database import Base
 
+from pgvector.sqlalchemy import Vector
 
 # The users table: one row per user (SQLAlchemy needs a class here)
 class User(Base):
@@ -46,3 +47,4 @@ class Chunk(Base):
     user_id = Column(Integer, ForeignKey("users.id"))  # every chunk is owned by a user
     text = Column(Text)
     page = Column(Integer)
+    embedding = Column(Vector(3072))
