@@ -1,11 +1,12 @@
 import os
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from backend.core.auth.current_user import get_current_user
 from backend.core.db.database import get_db
 from backend.core.db.models import Document
+from backend.features.library.service import ingest_document
 
 router = APIRouter()
 
@@ -19,10 +20,11 @@ def list_documents(user=Depends(get_current_user)):
     return []
 
 
-# POST /api/library/upload: save a PDF and add a "queued" row to documents
+# POST /api/library/upload: save a PDF, add a "queued" row, start ingestion in the background
 @router.post("/upload")
 def upload(
     file: UploadFile,
+    background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -44,5 +46,8 @@ def upload(
     # Remember where the file is stored
     doc.storage_url = path
     db.commit()
+
+    # Start reading, chunking and embedding after the response is sent
+    background_tasks.add_task(ingest_document, doc.id)
 
     return {"id": doc.id, "filename": doc.filename, "status": doc.status}
