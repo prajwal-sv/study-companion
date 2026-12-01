@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, func
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, func
 
 from backend.core.db.database import Base
 
@@ -25,3 +25,24 @@ class LlmUsage(Base):
     tokens_out = Column(Integer)
     cost = Column(Float)
     latency_ms = Column(Integer)
+
+# The documents table: one row per uploaded file
+class Document(Base):
+    __tablename__ = "documents"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    filename = Column(String)
+    type = Column(String)  # "pdf" for now
+    status = Column(String, default="queued")  # queued, parsing, ready, failed
+    storage_url = Column(String)  # where the saved file lives
+    created_at = Column(DateTime, server_default=func.now())
+
+class Chunk(Base):
+    __tablename__ = "chunks"
+
+    id = Column(Integer, primary_key=True)
+    document_id = Column(Integer, ForeignKey("documents.id"))
+    user_id = Column(Integer, ForeignKey("users.id"))  # every chunk is owned by a user
+    text = Column(Text)
+    page = Column(Integer)
