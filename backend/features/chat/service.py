@@ -1,6 +1,6 @@
 # The business logic lives here; routes call these functions
 from backend.core.llm_gateway.embeddings import embed_texts
-from backend.core.llm_gateway.gateway import generate
+from backend.core.llm_gateway.gateway import generate, generate_stream
 from backend.core.retrieval.search import search_chunks
 
 # Chunks farther than this from the question count as "not related" (we tune it below)
@@ -39,3 +39,18 @@ def answer_question(db, user_id, question):
             citations.append(item)
 
     return {"answer": answer, "citations": citations, "best_distance": best_distance}
+
+# Find the chunks that are close enough to the question (can be an empty list)
+def find_chunks(db, user_id, question):
+    vector = embed_texts([question])[0]
+    found = search_chunks(db, user_id, vector, k=4)
+    return [c for c in found if c["distance"] <= MAX_DISTANCE]
+
+# One citation per document page that we used
+def make_citations(chunks):
+    citations = []
+    for c in chunks:
+        item = {"document_id": c["document_id"], "page": c["page"]}
+        if item not in citations:
+            citations.append(item)
+    return citations

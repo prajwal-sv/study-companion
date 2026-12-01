@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 
@@ -48,3 +49,32 @@ def generate(prompt , feature="test"):
     logging.info("LLM ok: %s tokens in, %s out, %s ms", tokens_in, tokens_out, latency_ms)
 
     return data["choices"][0]["message"]["content"]
+
+
+
+# Like generate(), but yields the answer piece by piece as the AI writes it
+def generate_stream(prompt, feature="test"):
+    model = get_setting("LLM_MODEL")
+    url = get_setting("LLM_BASE_URL") + "/chat/completions"
+    headers = {"Authorization": "Bearer " + get_setting("LLM_API_KEY")}
+    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": True}
+
+    start = time.time()
+    with httpx.stream("POST", url, headers=headers, json=body, timeout=60) as response:
+        if response.status_code != 200:
+            response.read()
+            raise RuntimeError(f"LLM call failed: {response.status_code} {response.text}")
+
+        # Each line looks like: data: {...json...}  and the last one is: data: [DONE]
+        for line in response.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            data = line[6:]
+            if data == "[DONE]":
+                break
+            choices = json.loads(data)["choices"]
+            if choices and choices[0]["delta"].get("content"):
+                yield choices[0]["delta"]["content"]
+
+    # Token counts are not available while streaming, so we save 0 for now
+    save_usage(feature, model, 0, 0, int((time.time() - start) * 1000))

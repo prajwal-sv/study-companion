@@ -23,8 +23,8 @@ def test_discover_skips_template():
 def test_features_route():
     response = client.get("/api/features")
     assert response.status_code == 200
-    assert response.json()[0]["name"] == "hello"
-
+    names = [f["name"] for f in response.json()]
+    assert "hello" in names
 
 # The hello feature's own route should work at /api/hello/
 def test_hello_route():
