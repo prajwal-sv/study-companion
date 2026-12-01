@@ -16,8 +16,15 @@ UPLOAD_FOLDER = "uploads"
 
 # GET /api/library/documents: only for logged-in users, empty list for now
 @router.get("/documents")
-def list_documents(user=Depends(get_current_user)):
-    return []
+def list_documents(user=Depends(get_current_user),db : Session = Depends(get_db)):
+    docs =(
+        db.query(Document)
+        .filter(Document.user_id == user.id)
+        .order_by(Document.id.desc())
+        .all()
+
+    )
+    return [{"id": d.id, "filename": d.filename, "status": d.status} for d in docs]
 
 
 # POST /api/library/upload: save a PDF, add a "queued" row, start ingestion in the background
