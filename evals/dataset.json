@@ -1,0 +1,62 @@
+[
+  {
+    "question": "Why does a Random Forest usually perform better than a single Decision Tree?",
+    "expected_answer": "Because it combines predictions from many trees, reducing variance and improving accuracy.",
+    "file": "Random_Forest_Lesson.pdf",
+    "page": 1
+  },
+  {
+    "question": "What is the main purpose of Ridge Regression?",
+    "expected_answer": "To reduce overfitting by adding an L2 penalty to the loss function.",
+    "file": "Ridge,Lasso+And+Elasticnet.pdf",
+    "page": 1
+  },
+  {
+    "question": "What is bootstrap sampling in Random Forest?",
+    "expected_answer": "Randomly sampling training data with replacement to create different datasets for each tree.",
+    "file": "Random_Forest_Lesson.pdf",
+    "page": 12
+  },
+  {
+    "question": "What does 'random' refer to in a Random Forest?",
+    "expected_answer": "Random selection of both training samples and features for each tree.",
+    "file": "Random_Forest_Lesson.pdf",
+    "page": 20
+  },
+  {
+    "question": "How are predictions combined in a Random Forest classifier?",
+    "expected_answer": "Using majority voting among all trees.",
+    "file": "Random_Forest_Lesson.pdf",
+    "page": 22
+  },
+  {
+    "question": "How are predictions combined in a Random Forest regressor?",
+    "expected_answer": "By averaging the predictions of all trees.",
+    "file": "Random_Forest_Lesson.pdf",
+    "page": 28
+  },
+  {
+    "question": "What is an Out-of-Bag (OOB) score?",
+    "expected_answer": "A performance estimate calculated using samples not included in a tree's bootstrap sample.",
+    "file": "Random_Forest_Lesson.pdf",
+    "page": 24
+  },
+  {
+    "question": "What happens when the value of alpha increases in Ridge Regression?",
+    "expected_answer": "The regularization strength increases, shrinking coefficients more strongly.",
+    "file": "Ridge,Lasso+And+Elasticnet.pdf",
+    "page": 1
+  },
+  {
+    "question": "What is the key feature of Lasso Regression?",
+    "expected_answer": "It can shrink some coefficients exactly to zero, performing feature selection.",
+    "file": "Ridge,Lasso+And+Elasticnet.pdf",
+    "page": 1
+  },
+  {
+    "question": "What is Elastic Net Regression?",
+    "expected_answer": "A regularization technique that combines both Ridge (L2) and Lasso (L1) penalties.",
+    "file": "Ridge,Lasso+And+Elasticnet.pdf",
+    "page": 1
+  }
+]

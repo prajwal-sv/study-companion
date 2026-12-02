@@ -1,0 +1,581 @@
+===== PAGE 1 =====
+Random Forests
+Why a crowd of trees beats one clever tree
+Practical Machine Learning
+P P F P P
+PASS
+4 of 5 trees agree
+===== PAGE 2 =====
+Guess the weight of the ox
+England, 1906. At a country fair, hundreds of visitors paid to guess the weight of an ox.
+787
+guesses collected
+1,207 lb
+the middle guess of the crowd
+1,198 lb
+the ox’s actual weight
+Individual guesses were all over the place. The crowd’s 
+answer was off by less than 1%.
+Try it now
+Everyone writes down a guess for the 
+number of sweets in a jar. Compare the 
+closest individual with the class average.
+2
+===== PAGE 3 =====
+Remember Riya? One tree is fragile
+Same algorithm, same 12 students, slightly different samples, and Riya gets different answers.
+Last lesson’s tree
+All 12 students
+Hours ≤ 4.5?
+yes
+Mock ≤ 63?
+no
+PASS
+Tree from sample B
+A random resample of the 12
+Hours ≤ 4.5?
+yes
+Mock ≤ 74.5?
+yes
+FAIL
+Tree from sample C
+Another random resample
+Hours ≤ 3.5?
+no
+PASS
+This is high variance: small changes in the data give a different tree, and a different answer.
+3
+===== PAGE 4 =====
+Our route today
+Five stops, each answering the question the previous one leaves open.
+1
+Ensembles
+Why do crowds beat 
+individuals?
+2
+Bagging
+How do we get 
+different trees from 
+one dataset?
+3
+Forest
+What makes a forest 
+random?
+4
+Regression
+The same idea for 
+predicting numbers
+5
+In practice
+scikit-learn, settings 
+and limits
+The forest votes on Riya
+4
+===== PAGE 5 =====
+Stop 1 of 5
+Why do crowds beat 
+individuals?
+An ensemble combines many models into one answer. Let’s see 
+why that works, and when it doesn’t.
+Ensembles Bagging Forest Regression In practice
+===== PAGE 6 =====
+An ensemble: many models, one answer
+Each model makes its own prediction. A simple rule combines them.
+Ensembles Bagging Forest Regression In practice
+R Riya
+4 h, mock 70
+Model 1 P
+Model 2 P
+Model 3 F
+Model 4 P
+Model 5 F
+Vote PASS 3 of 5 votes
+Classification: majority vote. Regression: average. You already trust ensembles: a panel of judges, a second medical opinion.
+6
+===== PAGE 7 =====
+Why voting works: a worked example
+Three independent models, each right 70% of the time. How often is the majority right?
+Ensembles Bagging Forest Regression In practice
+Outcome Working Probability
+All 3 right 0.7 × 0.7 × 0.7 0.343
+Exactly 2 right 3 ways × (0.7 × 0.7 × 0.3) 0.441
+Majority right 0.343 + 0.441 0.784
+The 3 ways for exactly two to be right: models 1 and 2, 1 and 3, or 2 and 3.
+One model
+70%
+Majority of three
+78.4%
+Same quality models, better team.
+7
+===== PAGE 8 =====
+More voters, better majority
+Majority-vote accuracy when every voter is independently right 70% of the time.
+Ensembles Bagging Forest Regression In practice
+70.0%
+78.4%
+83.7%
+92.2%
+98.3% 99.9%
+1 voter 3 5 11 25 51
+Read the small print
+These numbers assume every voter 
+makes independent mistakes. Real 
+models trained on similar data tend 
+to make the same mistakes, so real 
+gains are smaller. Still, the more 
+different the voters, the bigger the 
+gain.
+8
+===== PAGE 9 =====
+The catch: voters must make different mistakes
+Five voters answer four questions. Green = right, red = wrong.
+Ensembles Bagging Forest Regression In practice
+5 copies of one model
+Q1 majority right
+Q2 majority right
+Q3 majority right
+Q4 majority wrong
+Majority right on 3 of 4. No better than one model.
+5 different models
+Q1 majority right
+Q2 majority right
+Q3 majority right
+Q4 majority right
+Majority right on 4 of 4. Mistakes cancel out.
+9
+===== PAGE 10 =====
+Three families of ensembles
+Today is about bagging. Random Forest is its most famous member.
+Ensembles Bagging Forest Regression In practice
+Bagging
+Many models trained side by side, 
+each on a different random 
+sample. Combine by vote or 
+average.
+Random Forest lives here
+Boosting
+→ →
+Models trained one after another. 
+Each new model concentrates on 
+the previous ones’ mistakes.
+Next lesson
+Voting and stacking
+tree KNN LR
+Different kinds of model (tree, 
+KNN, logistic regression) combined 
+by a vote, or by another model.
+Mixes model types
+10
+===== PAGE 11 =====
+Stop 2 of 5
+How do we get different trees 
+from one dataset?
+We only have 12 students. The trick: give every tree its own 
+random version of them.
+Ensembles Bagging Forest Regression In practice
+===== PAGE 12 =====
+Bootstrap sampling: draw with replacement
+Put the 12 students in a hat. Draw one, note the name, put them back. Repeat 12 times.
+Ensembles Bagging Forest Regression In practice
+Sample B: 12 draws (numbers are student IDs)
+1 1 1 2 2 3 3 3 6 6 7 8
+Never drawn
+4 5 9 10 11 12
+Same size as the original, but different. Students 1 and 3 count three times, students 2 and 6 twice, and six 
+students vanished. Each tree in the forest gets its own sample like this.
+12
+===== PAGE 13 =====
+About a third are left out every time
+What’s the chance that one particular student is never drawn?
+Ensembles Bagging Forest Regression In practice
+P(never drawn in 12 draws)  =  (11/12)¹²  ≈  0.35
+≈ 63% of students are in each sample ≈ 37% left out
+Why (11/12)¹²? Each draw misses a given student with 
+chance 11/12. Twelve independent draws: multiply 
+twelve times.
+Keep the left-outs in mind. They are called out-of-bag 
+students, and in Stop 3 they give us a free accuracy 
+check.
+13
+===== PAGE 14 =====
+Sample B grows a very different tree
+Trained on sample B, a fully grown tree gives Riya the opposite answer.
+Ensembles Bagging Forest Regression In practice
+Hours ≤ 4.5?
+yes no
+Mock ≤ 74.5? PASS
+yes no
+FAIL PASS
+R 4 h yes, mock 70 yes, so FAIL
+Why so gloomy?
+Sample B never saw student 5 (3 hours, mock 68, 
+passed), the student most like Riya.
+It saw student 3 (2 hours, mock 72, failed) three 
+times.
+One tree, one biased sample, one wrong-looking 
+answer. A forest will out-vote it.
+14
+===== PAGE 15 =====
+Bagging = Bootstrap AGGregatING
+Many samples, many trees, one combined answer.
+Ensembles Bagging Forest Regression In practice
+Data
+12 students
+Sample 1
+Sample 2
+Sample 3
+Sample 4
+Vote or average Answer
+1 Bootstrap 2 Grow trees 3 Aggregate
+15
+===== PAGE 16 =====
+Your turn: read a bootstrap sample
+Two minutes. Here is another sample of our 12 students.
+Ensembles Bagging Forest Regression In practice
+2 2 2 3 4 4 4 5 9 11 11 11
+1 How many different students are in this sample?
+2 Which students are out-of-bag (never drawn)?
+3 Which students count three times as much as normal?
+4 Would a tree grown on this sample be optimistic or pessimistic? Why?
+16
+===== PAGE 17 =====
+Why bagging loves deep trees
+A deep tree overfits its own sample. Averaging many of them cancels the quirks.
+Ensembles Bagging Forest Regression In practice
+Blue: single trees. Amber: their average.
+Each deep tree
+Aims at the right place on average (low bias), but 
+scatters a lot (high variance).
+The average of many
+Keeps the good aim and shrinks the scatter. So 
+forests use fully grown, unpruned trees.
+17
+===== PAGE 18 =====
+Stop 3 of 5
+What makes a forest random?
+Bagging gives each tree different students. A random forest also 
+gives each split different features.
+Ensembles Bagging Forest Regression In practice
+===== PAGE 19 =====
+Bagging alone can grow look-alike trees
+Imagine a dataset with 20 features, where one feature (mock score) is far stronger than the rest.
+Ensembles Bagging Forest Regression In practice
+Tree 1
+Mock ≤ 60?
+Tree 2
+Mock ≤ 60?
+Tree 3
+Mock ≤ 60?
+Tree 4
+Mock ≤ 60?
+Tree 5
+Mock ≤ 60?
+Different samples, same first question. The trees end up alike, so they make the same mistakes, and the 
+vote gains little. Remember the five copies?
+19
+===== PAGE 20 =====
+The twist: random features at every split
+At each question, a tree may only consider a random handful of the features.
+Ensembles Bagging Forest Regression In practice
+A dataset with 16 features
+f1 f2 f3 f4
+f5 f6 f7 f8
+f9 f10 f11 f12
+f13 f14 f15 f16
+This split may only use the 4 amber features: √16 = 4. The 
+next split draws a fresh 4.
+Our 12 students: only 2 features, and √2 rounds down 
+to 1. So every question picks hours or mock score at 
+random, then finds the best cut on that one feature.
+The effect: a strong feature can’t dominate every tree, 
+so the trees disagree more and the vote improves. 
+Controlled by max_features.
+20
+===== PAGE 21 =====
+The forest votes on Riya
+Seven trees, each with its own sample and random features. Look at their first questions.
+Ensembles Bagging Forest Regression In practice
+Tree 1
+Mock ≤ 60?
+Riya:
+P
+Tree 2
+Mock ≤ 60?
+Riya:
+P
+Tree 3
+Hours ≤ 5?
+Riya:
+P
+Tree 4
+Hours ≤ 4.5?
+Riya:
+P
+Tree 5
+Mock ≤ 53?
+Riya:
+F
+Tree 6
+Hours ≤ 4.5?
+Riya:
+F
+Tree 7
+Hours ≤ 3.5?
+Riya:
+P
+5 PASS, 2 FAIL
+The forest predicts PASS, with 5/7 = 71% of the votes.
+Tree 6 is the sample-B tree. It still says 
+FAIL, but it’s out-voted.
+21
+===== PAGE 22 =====
+The random forest recipe
+Bagging plus random features at every split.
+Ensembles Bagging Forest Regression In practice
+1 Bootstrap Draw a random sample of the rows, with replacement.
+2 Grow a deep tree At every split, consider only a random subset of features (max_features).
+3 Repeat Build many trees this way, e.g. 100 or more. Each one is independent.
+4 Combine Classification: average the trees’ probabilities, pick the top class. Regression: average the numbers.
+Random Forest  =  bagged deep trees  +  random features at each split
+22
+===== PAGE 23 =====
+Your turn: count the votes
+A forest of 9 trees predicts for a new student.
+Ensembles Bagging Forest Regression In practice
+P P F P F P P F P
+1 What does the forest predict?
+2 What share of the votes does that class get?
+3 Tree 3 says FAIL. Should we trust tree 3 or the forest, and why?
+23
+===== PAGE 24 =====
+Out-of-bag: a free test for every student
+Each student is skipped by about a third of the trees. Ask only those trees about them.
+Ensembles Bagging Forest Regression In practice
+5 Student 5 3 hours, mock 68, actually passed
+Tree 1
+trained on student 
+5
+Tree 2
+trained on student 
+5
+Tree 3
+skipped 5
+F
+Tree 4
+trained on student 
+5
+Tree 5
+skipped 5
+F
+Tree 6
+skipped 5
+F
+Tree 7
+skipped 5
+F
+Out-of-bag vote: 4 FAIL, 0 PASS. Wrong! Repeat for every student and you get OOB accuracy: an honest score, no test set used. oob_score=True
+24
+===== PAGE 25 =====
+Stop 4 of 5
+Random forests for numbers
+Same forest, but each tree predicts a number and the forest takes 
+the average.
+Ensembles Bagging Forest Regression In practice
+===== PAGE 26 =====
+New question: what mark will Riya get?
+Same 12 students, now with their actual final exam marks. The pass mark is 50.
+Ensembles Bagging Forest Regression In practice
+ID Hours Mock Final mark
+S01 1 45 32
+S02 2 55 41
+S03 2 72 46
+S04 3 50 38
+S05 3 68 55
+S06 4 58 47
+S07 4 77 63
+S08 5 62 58
+S09 6 56 57
+S10 6 84 74
+S11 7 70 71
+S12 8 90 86
+R Riya: 4 hours, mock 70
+Final mark = ?
+Predicting a number is regression. We need trees 
+whose leaves hold numbers, and a forest that 
+combines numbers.
+26
+===== PAGE 27 =====
+A regression tree: each leaf holds an average
+A depth-2 tree grown on the marks.
+Ensembles Bagging Forest Regression In practice
+Hours ≤ 5.5?
+yes no
+Mock ≤ 56.5? Mock ≤ 63?
+37.0
+3 students
+53.8
+5 students
+57.0
+1 student
+77.0
+3 students
+R Riya lands here
+Leaf = average mark 
+53.8 = (46 + 55 + 47 + 63 + 58) ÷ 5
+Picking questions: instead of Gini, choose 
+the cut that keeps the marks in each group 
+closest to their own average (lowest 
+squared error).
+27
+===== PAGE 28 =====
+The forest takes the average
+Five regression trees, each trained on its own bootstrap sample, predict Riya’s mark.
+Ensembles Bagging Forest Regression In practice
+Tree 1
+46
+Tree 2
+63
+Tree 3
+47
+Tree 4
+74
+Tree 5
+63
+(46 + 63 + 47 + 74 + 63) ÷ 5  =  58.6
+Single trees range from 46 to 74. The average is much steadier. With 200 trees it settles at 56.3.
+28
+===== PAGE 29 =====
+One tree is jumpy. A forest is smooth.
+Predicted final mark as study hours change, with the mock score fixed at 70.
+Ensembles Bagging Forest Regression In practice
+40
+50
+60
+70
+80
+1 1.5 2 2.5 3 3.5 4 4.5 5 5.5 6 6.5 7 7.5 8
+Predicted mark
+Study hours
+One deep tree Forest of 200 trees
+At 4 hours, the single tree drops 
+to 47, below its own prediction 
+for 3 hours.
+The forest rises steadily, as 
+common sense expects.
+Riya: tree 47, forest 56.
+29
+===== PAGE 30 =====
+Your turn: forest regression
+Two minutes.
+Ensembles Bagging Forest Regression In practice
+Question 1
+Four trees predict a student’s mark:
+52 61 58 49
+What does the forest predict? Will the student 
+pass?
+Question 2
+A new student studies 10 hours a day and scores 95 
+in the mock. The highest mark in our training data is 
+86.
+Could the forest ever predict 95 for them? Why or 
+why not?
+30
+===== PAGE 31 =====
+Stop 5 of 5
+Random forests in scikit-learn
+Check our examples in code, learn the key settings, then try it on 
+the real dataset.
+Ensembles Bagging Forest Regression In practice
+===== PAGE 32 =====
+Riya, one last time
+Classifier and regressor on the same 12 students, 200 trees each.
+Ensembles Bagging Forest Regression In practice
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import RandomForestRegressor
+X = [[1,45],[2,55],[2,72],[3,50],[3,68],[4,58],
+[4,77],[5,62],[6,56],[6,84],[7,70],[8,90]]
+passed = [0,0,0,0,1,0,1,1,1,1,1,1]
+marks  = [32,41,46,38,55,47,63,58,57,74,71,86]
+clf = RandomForestClassifier(n_estimators=200, random_state=0)
+clf.fit(X, passed)
+print(clf.predict_proba([[4, 70]]))   # Riya
+reg = RandomForestRegressor(n_estimators=200, random_state=0)
+reg.fit(X, marks)
+print(reg.predict([[4, 70]]))         # Riya
+Output
+[[0.15 0.85]]
+[56.25]
+One tree Forest
+Pass? Pass, 67% Pass, 85%
+Mark 47 56.25
+Same API as every model so far: fit, predict, 
+predict_proba.
+32
+===== PAGE 33 =====
+The settings that matter
+Defaults in RandomForestClassifier and RandomForestRegressor.
+Ensembles Bagging Forest Regression In practice
+Setting What it controls Default Tip
+n_estimators Number of trees 100 More trees: steadier, slower. Doesn’t cause overfitting
+max_features Features tried at each split "sqrt" (clf), 1.0 (reg) Lower: more diverse trees
+max_depth Size of each tree None (grow fully) Limit if trees memorise noise, or for speed
+min_samples_leaf Smallest allowed leaf 1 Raise to smooth predictions
+oob_score Out-of-bag accuracy False Set True for a free check
+n_jobs CPU cores used None (1 core) -1 uses all cores; trees train in parallel
+33
+===== PAGE 34 =====
+Lab: can a forest beat the single tree?
+The 240-student dataset from last lesson. The tuned tree scored 68.3% on its test set.
+Ensembles Bagging Forest Regression In practice
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+df = pd.read_csv("Decision_Tree_Student_Success_Dataset.csv")
+X = df[["hours", "mock_score"]]
+y = df["passed"]
+X_train, X_test, y_train, y_test = train_test_split(
+X, y, test_size=0.25, stratify=y, random_state=42)
+forest = RandomForestClassifier(n_estimators=300, oob_score=True,
+n_jobs=-1, random_state=42)
+forest.fit(X_train, y_train)
+print("OOB accuracy :", forest.oob_score_)
+print("Test accuracy:", forest.score(X_test, y_test))
+Challenges
+Compare OOB and test accuracy. 
+Are they close?
+Try min_samples_leaf = 5 and 10. 
+What changes?
+Plot test accuracy for n_estimators 
+= 1, 10, 50, 100, 300.
+34
+===== PAGE 35 =====
+Which features does the forest rely on?
+Feature importance: how much each feature reduced impurity, summed over every split in every tree.
+Ensembles Bagging Forest Regression In practice
+0.56
+0.44
+mock_score
+hours
+Our 200-tree forest on the 12 students. Importances add up to 1.
+pd.Series(forest.feature_importances_,
+index=X.columns).sort_values()
+Why it’s useful: a forest has hundreds of trees, 
+so you can’t read it like a flowchart. Importance 
+is the summary you can show a manager.
+Careful: it can favour features with many 
+distinct values, and it says nothing about 
+direction. Double-check with 
+permutation_importance.
+35
+===== PAGE 36 =====
+One tree or a forest?
+Forests usually win on accuracy and stability. Trees win on simplicity.
+Ensembles Bagging Forest Regression In practice
+One decision tree Random forest
+Accuracy on new data Often lower Usually higher
+Stability Changes with small data changes Steady
+Explaining it Read the flowchart Hundreds of trees: use feature importance
+Speed Fast Slower, but trains in parallel
+Needs feature scaling No No
+Predicts beyond training range No No
+36
