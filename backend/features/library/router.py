@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from backend.core.auth.current_user import get_current_user
 from backend.core.db.database import get_db
-from backend.core.db.models import Document
+from backend.core.db.models import Document , Chunk
 from backend.features.library.service import ingest_document
 
 router = APIRouter()
@@ -58,3 +58,30 @@ def upload(
     background_tasks.add_task(ingest_document, doc.id)
 
     return {"id": doc.id, "filename": doc.filename, "status": doc.status}
+
+
+
+
+# GET /api/library/page: the text of one page of one of the user's documents (for the source viewer)
+@router.get("/page")
+def get_page(
+    document_id: int,
+    page: int,
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Both the document and its chunks must belong to the logged-in user
+    doc = db.query(Document).filter(Document.id == document_id, Document.user_id == user.id).first()
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    chunks = (
+        db.query(Chunk)
+        .filter(Chunk.document_id == document_id, Chunk.user_id == user.id, Chunk.page == page)
+        .order_by(Chunk.id)
+        .all()
+    )
+    if not chunks:
+        raise HTTPException(status_code=404, detail="Page not found")
+
+    return {"filename": doc.filename, "page": page, "text": "\n\n".join(c.text for c in chunks)}
