@@ -6,12 +6,6 @@
     "page": 1
   },
   {
-    "question": "What is the main purpose of Ridge Regression?",
-    "expected_answer": "To reduce overfitting by adding an L2 penalty to the loss function.",
-    "file": "Ridge,Lasso+And+Elasticnet.pdf",
-    "page": 1
-  },
-  {
     "question": "What is bootstrap sampling in Random Forest?",
     "expected_answer": "Randomly sampling training data with replacement to create different datasets for each tree.",
     "file": "Random_Forest_Lesson.pdf",
@@ -42,21 +36,33 @@
     "page": 24
   },
   {
-    "question": "What happens when the value of alpha increases in Ridge Regression?",
-    "expected_answer": "The regularization strength increases, shrinking coefficients more strongly.",
-    "file": "Ridge,Lasso+And+Elasticnet.pdf",
+    "question": "How many crops can the Soil Analysis and Crop Recommendation System predict?",
+    "expected_answer": "22 crops.",
+    "file": "Prajwal_Wankhede_Resume_ATS.pdf",
     "page": 1
   },
   {
-    "question": "What is the key feature of Lasso Regression?",
-    "expected_answer": "It can shrink some coefficients exactly to zero, performing feature selection.",
-    "file": "Ridge,Lasso+And+Elasticnet.pdf",
+    "question": "How many stations does the Mumbai Air Quality dashboard cover?",
+    "expected_answer": "28 stations in Mumbai and Navi Mumbai.",
+    "file": "Prajwal_Wankhede_Resume_ATS.pdf",
     "page": 1
   },
   {
-    "question": "What is Elastic Net Regression?",
-    "expected_answer": "A regularization technique that combines both Ridge (L2) and Lasso (L1) penalties.",
-    "file": "Ridge,Lasso+And+Elasticnet.pdf",
+    "question": "Which imbalance methods were compared in the UPI Fraud Detection System?",
+    "expected_answer": "None, class weights and SMOTE.",
+    "file": "Prajwal_Wankhede_Resume_ATS.pdf",
+    "page": 1
+  },
+  {
+    "question": "What accuracy did the Random Forest get on the held-out test set in the crop project?",
+    "expected_answer": "99.55% accuracy and macro-F1.",
+    "file": "Prajwal_Wankhede_Resume_ATS.pdf",
+    "page": 1
+  },
+  {
+    "question": "How many automated tests were built for the UPI Fraud Detection app?",
+    "expected_answer": "18 automated tests.",
+    "file": "Prajwal_Wankhede_Resume_ATS.pdf",
     "page": 1
   }
 ]

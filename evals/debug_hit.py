@@ -5,7 +5,7 @@ from backend.core.db.models import Document
 from backend.core.llm_gateway.embeddings import embed_texts
 from backend.core.retrieval.search import search_chunks
 
-USER_ID = 1
+USER_ID = 9
 
 # Take only the first question
 q = json.load(open("evals/dataset.json", encoding="utf-8"))[0]
