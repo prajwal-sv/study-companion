@@ -1,0 +1,7 @@
+# Skip the auto-generated Alembic migrations
+exclude = ["backend/migrations"]
+
+[lint]
+# B008: FastAPI's Depends() in arguments is normal
+# SIM115, LOG015, BLE001: style preferences we skip for now
+ignore = ["B008", "LOG015", "BLE001", "SIM115"]

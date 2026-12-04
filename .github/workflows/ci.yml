@@ -1,0 +1,18 @@
+# Run the linter on every push and every pull request
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      # Download the code
+      - uses: actions/checkout@v4
+      # Install Python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      # Install ruff and check the code
+      - run: pip install ruff
+      - run: ruff check .
