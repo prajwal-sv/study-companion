@@ -6,7 +6,7 @@ from backend.core.llm_gateway.embeddings import embed_texts
 from backend.core.retrieval.search import search_chunks
 
 # Put your user id here (from the psql check)
-USER_ID = 1
+USER_ID = 9
 # How many chunks to look at for each question
 K = 4
 
@@ -43,5 +43,11 @@ db.close()
 # Print the result and save it for later steps
 rate = hits / len(questions)
 print(f"Hit rate: {hits}/{len(questions)} = {rate:.0%}")
-json.dump({"hit_rate": rate, "k": K}, open("evals/results.json", "w"), indent=2)
-
+# Update results.json without erasing other metrics
+try:
+    results = json.load(open("evals/results.json"))
+except FileNotFoundError:
+    results = {}
+results["hit_rate"] = rate
+results["k"] = K
+json.dump(results, open("evals/results.json", "w"), indent=2)

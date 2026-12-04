@@ -1,0 +1,54 @@
+import json
+import time
+
+from backend.core.db.database import SessionLocal
+from backend.core.llm_gateway.gateway import generate
+from backend.features.chat.service import build_prompt, find_chunks
+
+# Put your user id here
+USER_ID = 9
+
+# Load the questions and open a database session
+questions = json.load(open("evals/dataset.json", encoding="utf-8"))
+db = SessionLocal()
+
+answered = 0
+faithful = 0
+for q in questions:
+    chunks = find_chunks(db, USER_ID, q["question"])
+    # Skip questions where chat would say "not found" (nothing to judge)
+    if not chunks:
+        print("SKIP (no sources):", q["question"])
+        continue
+
+    # Get the answer the same way chat does
+    answer = generate(build_prompt(q["question"], chunks), feature="eval")
+    time.sleep(2)
+
+    # Ask the AI judge for a strict YES or NO
+    sources = "\n\n".join(c["text"] for c in chunks)
+    judge_prompt = (
+        "You are a strict checker. Reply with only YES or NO.\n"
+        "Is every fact in the ANSWER supported by the SOURCES?\n\n"
+        f"SOURCES:\n{sources}\n\nANSWER:\n{answer}"
+    )
+    verdict = generate(judge_prompt, feature="eval")
+    time.sleep(2)
+
+    answered += 1
+    if verdict.strip().upper().startswith("YES"):
+        faithful += 1
+    else:
+        print("NOT FAITHFUL:", q["question"])
+
+db.close()
+
+# Print the result and save it without erasing other metrics
+rate = faithful / answered
+print(f"Faithfulness: {faithful}/{answered} = {rate:.0%}")
+try:
+    results = json.load(open("evals/results.json"))
+except FileNotFoundError:
+    results = {}
+results["faithfulness"] = rate
+json.dump(results, open("evals/results.json", "w"), indent=2)
