@@ -9,6 +9,13 @@ thresholds = json.load(open("evals/thresholds.json"))
 lines = ["| Metric | Score | Minimum |", "|---|---|---|"]
 for name, minimum in thresholds.items():
     lines.append(f"| {name} | {results[name]:.0%} | {minimum:.0%} |")
+
+# Add the chunk-size comparison table if the file exists
+comparison = Path("evals/chunk_comparison.json")
+if comparison.exists():
+    lines += ["", "### Chunk size comparison", "", "| Chunk size (words) | Hit rate |", "|---|---|"]
+    for size, rate in json.load(open(comparison)).items():
+        lines.append(f"| {size} | {rate:.0%} |")
 block = "<!-- EVAL-START -->\n## Eval results\n\n" + "\n".join(lines) + "\n<!-- EVAL-END -->"
 
 # Read the README (or start a new one)
