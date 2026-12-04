@@ -4,12 +4,13 @@ import time
 from backend.core.db.database import SessionLocal
 from backend.core.llm_gateway.gateway import generate
 from backend.features.chat.service import build_prompt, find_chunks
+from evals.load_questions import load_questions
 
 # Put your user id here
 USER_ID = 9
 
 # Load the questions and open a database session
-questions = json.load(open("evals/dataset.json", encoding="utf-8"))
+questions = load_questions()
 db = SessionLocal()
 
 answered = 0

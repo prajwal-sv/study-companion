@@ -3,13 +3,14 @@ import math
 
 from backend.core.llm_gateway.embeddings import embed_texts
 from backend.features.library.service import chunk_pages, read_pdf
+from evals.load_questions import load_questions
 
 # Chunk sizes (in words) to compare, and how many chunks to look at per question
 SIZES = [150, 300]
 K = 4
 
 # Load the questions and the names of the PDFs they use
-questions = json.load(open("evals/dataset.json", encoding="utf-8"))
+questions = load_questions()
 files = {q["file"] for q in questions}
 
 # Turn the questions into vectors once (they do not depend on chunk size)

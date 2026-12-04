@@ -3,12 +3,13 @@ import json
 from backend.core.db.database import SessionLocal
 from backend.core.db.models import Document
 from backend.features.chat.service import find_chunks, make_citations
+from evals.load_questions import load_questions
 
 # Put your user id here
 USER_ID = 9
 
 # Load the questions and open a database session
-questions = json.load(open("evals/dataset.json", encoding="utf-8"))
+questions = load_questions()
 db = SessionLocal()
 
 # Make a lookup: document id -> file name

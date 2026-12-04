@@ -4,6 +4,7 @@ from backend.core.db.database import SessionLocal
 from backend.core.db.models import Document
 from backend.core.llm_gateway.embeddings import embed_texts
 from backend.core.retrieval.search import search_chunks
+from evals.load_questions import load_questions
 
 # Put your user id here (from the psql check)
 USER_ID = 9
@@ -11,7 +12,7 @@ USER_ID = 9
 K = 4
 
 # Load the questions from the dataset file
-questions = json.load(open("evals/dataset.json", encoding="utf-8"))
+questions = load_questions()
 
 # Turn all questions into vectors (lists of numbers)
 vectors = embed_texts([q["question"] for q in questions])
