@@ -1,6 +1,6 @@
 # The business logic lives here; routes call these functions
 from backend.core.llm_gateway.embeddings import embed_texts
-from backend.core.llm_gateway.gateway import generate, generate_stream
+from backend.core.llm_gateway.gateway import generate
 from backend.core.retrieval.search import search_chunks
 
 # Chunks farther than this from the question count as "not related" (we tune it below)

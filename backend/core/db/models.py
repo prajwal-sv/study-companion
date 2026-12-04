@@ -1,8 +1,8 @@
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, func
 
 from backend.core.db.database import Base
 
-from pgvector.sqlalchemy import Vector
 
 # The users table: one row per user (SQLAlchemy needs a class here)
 class User(Base):

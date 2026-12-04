@@ -1,4 +1,5 @@
 import json
+
 from pypdf import PdfReader
 
 # Load the questions and open the Random Forest PDF

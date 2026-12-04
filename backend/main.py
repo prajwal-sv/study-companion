@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from backend.core.auth.routes import router as auth_router
 from backend.core.registry import discover
+
 app =  FastAPI(title="AI Study Companion")
 
 app.include_router(auth_router)

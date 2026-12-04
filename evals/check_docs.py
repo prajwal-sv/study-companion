@@ -1,5 +1,6 @@
 # Print page count and text length for every PDF in evals/docs
 from pathlib import Path
+
 from pypdf import PdfReader
 
 for path in sorted(Path("evals/docs").glob("*.pdf")):

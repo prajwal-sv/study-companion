@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 
@@ -7,7 +7,7 @@ from backend.core.config import get_setting
 
 # Make a signed token that holds the user id and expires in 60 minutes
 def create_token(user_id):
-    expires = datetime.now(timezone.utc) + timedelta(minutes=60)
+    expires = datetime.now(UTC) + timedelta(minutes=60)
     data = {"sub": str(user_id), "exp": expires}
     return jwt.encode(data, get_setting("JWT_SECRET"), algorithm="HS256")
 

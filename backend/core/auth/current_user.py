@@ -6,7 +6,6 @@ from backend.core.auth.tokens import read_token
 from backend.core.db.database import get_db
 from backend.core.db.models import User
 
-
 # Reads the "Authorization: Bearer <token>" header (also adds an Authorize button in /docs)
 bearer = HTTPBearer()
 

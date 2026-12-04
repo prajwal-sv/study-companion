@@ -3,7 +3,6 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from backend.core.config import get_setting
 
-
 # The engine is the connection to Postgres, using DATABASE_URL from .env
 engine = create_engine(get_setting("DATABASE_URL"))
 
