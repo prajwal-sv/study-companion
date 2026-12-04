@@ -15,7 +15,7 @@ services:
   redis:
     image: redis:7
     ports:
-      - "6379:6379"
+      - "6379:6379" 
 
 # Named volume so database data survives restarts
 volumes:
