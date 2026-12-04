@@ -1,4 +1,4 @@
-const BASE = "http://127.0.0.1:8000";
+export const BASE = "http://127.0.0.1:8000";
 
 // Token helpers: the login token is kept in the browser's localStorage
 export function getToken() {
