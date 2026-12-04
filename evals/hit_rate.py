@@ -1,4 +1,5 @@
 import json
+import os
 
 from backend.core.db.database import SessionLocal
 from backend.core.db.models import Document
@@ -7,7 +8,7 @@ from backend.core.retrieval.search import search_chunks
 from evals.load_questions import load_questions
 
 # Put your user id here (from the psql check)
-USER_ID = 9
+USER_ID = int(os.getenv("EVAL_USER_ID", "9"))
 # How many chunks to look at for each question
 K = 4
 

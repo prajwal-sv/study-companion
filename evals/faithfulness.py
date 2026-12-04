@@ -1,4 +1,5 @@
 import json
+import os
 import time
 
 from backend.core.db.database import SessionLocal
@@ -7,7 +8,7 @@ from backend.features.chat.service import build_prompt, find_chunks
 from evals.load_questions import load_questions
 
 # Put your user id here
-USER_ID = 9
+USER_ID = int(os.getenv("EVAL_USER_ID", "9"))
 
 # Load the questions and open a database session
 questions = load_questions()
