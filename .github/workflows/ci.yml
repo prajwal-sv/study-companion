@@ -1,3 +1,56 @@
+# Run lint, tests and evals on every push and every pull request
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      # Download the code and install Python
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      # Install ruff and check the code
+      - run: pip install ruff
+      - run: ruff check .
+
+  test:
+    runs-on: ubuntu-latest
+    # A temporary Postgres with pgvector, like your docker-compose one
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: studyuser
+          POSTGRES_PASSWORD: studypass
+          POSTGRES_DB: studydb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U studyuser"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # Settings that your code reads with get_setting
+    env:
+      DATABASE_URL: postgresql://studyuser:studypass@localhost:5432/studydb
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-secret-that-is-long-enough-for-tests-1234
+      LLM_BASE_URL: https://example.com
+      LLM_API_KEY: dummy
+      LLM_MODEL: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      # Install your packages, create the tables, run the tests
+      - run: pip install -r requirements.txt
+      - run: alembic upgrade head
+      - run: python -m pytest -q
+
   evals:
     # Run only after lint and tests are green
     needs: [lint, test]
