@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from backend.core.auth.current_user import get_current_user
 from backend.core.db.database import get_db
-from backend.core.db.models import Document , Chunk
+from backend.core.db.models import Chunk, Document
 from backend.features.library.service import ingest_document
 
 router = APIRouter()
