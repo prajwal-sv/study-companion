@@ -26,17 +26,25 @@ def generate(prompt , feature="test"):
     headers = {"Authorization": "Bearer " + get_setting("LLM_API_KEY")}
     body = {"model": model, "messages": [{"role": "user", "content": prompt}]}
 
+        # Try up to 3 times; a timeout or an error status both count as a failed try
+    response = None
     for attempt in range(3):
         start = time.time()
-
-        response = httpx.post(url , headers=headers , json=body , timeout=60)
+        response = None
+        try:
+            response = httpx.post(url, headers=headers, json=body, timeout=120)
+        except httpx.TimeoutException:
+            logging.warning("Try %s timed out", attempt + 1)
+            continue
         if response.status_code == 200:
             break
         logging.warning("Try %s failed: status %s", attempt + 1, response.status_code)
 
+    # All 3 tries failed: stop with a clear message
+    if response is None:
+        raise RuntimeError("LLM call timed out 3 times")
     if response.status_code != 200:
         raise RuntimeError(f"LLM call failed: {response.status_code} {response.text}")
-
 
     data = response.json()
     usage = data.get("usage" ,{})
