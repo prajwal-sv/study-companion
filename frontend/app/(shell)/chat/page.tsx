@@ -14,14 +14,19 @@ export default function ChatPage() {
   const [citations, setCitations] = useState<Citation[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
+    // Which source card is open in the viewer
+  const [selected, setSelected] = useState<Citation | null>(null);
   // The documents list (same cache as the Library page), used to show file names
   const { data: docs } = useQuery<Doc[]>({
     queryKey: ["documents"],
     queryFn: () => api("/api/library/documents"),
   });
   const nameOf = (id: number) => docs?.find((d) => d.id === id)?.filename ?? `Document ${id}`;
-
+  const { data: pageData, isLoading: pageLoading } = useQuery<{ filename: string; page: number; text: string }>({
+    queryKey: ["page", selected?.document_id, selected?.page],
+    queryFn: () => api(`/api/library/page?document_id=${selected!.document_id}&page=${selected!.page}`),
+    enabled: selected !== null,
+  });
   // Send the question and read the answer piece by piece
   async function ask() {
     if (!question.trim() || loading) return;
@@ -29,6 +34,7 @@ export default function ChatPage() {
     setAnswer("");
     setCitations([]);
     setError("");
+    setSelected(null);
     setLoading(true);
     try {
       const res = await fetch(BASE + "/api/chat/stream", {
@@ -107,19 +113,40 @@ export default function ChatPage() {
       </div>
 
       {/* Right side: the sources used for the answer */}
-      <aside className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+           {/* Right side: the sources used for the answer, and the viewer for the clicked one */}
+      <aside className="space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-white/5 p-5">
         <h2 className="font-semibold text-indigo-300">Sources</h2>
         {citations.length === 0 && <p className="text-sm text-slate-400">Sources appear here after an answer.</p>}
         {citations.map((c, i) => (
-          <div
+          <button
             key={i}
+            onClick={() => setSelected(c)}
             style={{ animationDelay: `${i * 100}ms` }}
-            className="fade-up rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-4 py-3 text-sm transition hover:shadow-[0_0_20px_rgba(99,102,241,0.4)]"
+            className={`fade-up w-full rounded-lg border px-4 py-3 text-left text-sm transition hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(99,102,241,0.4)] ${
+              selected?.document_id === c.document_id && selected?.page === c.page
+                ? "border-fuchsia-400 bg-fuchsia-500/10"
+                : "border-indigo-500/30 bg-indigo-500/10"
+            }`}
           >
             <p className="font-medium">{nameOf(c.document_id)}</p>
             <p className="text-slate-400">Page {c.page}</p>
-          </div>
+          </button>
         ))}
+
+        {/* The source viewer: the text of the clicked page */}
+        {selected && (
+          <div className="fade-up rounded-lg border border-fuchsia-400/40 bg-black/20 p-4 shadow-[0_0_30px_rgba(217,70,239,0.25)]">
+            {pageLoading && <div className="h-24 animate-pulse rounded bg-white/10" />}
+            {pageData && (
+              <>
+                <p className="mb-2 text-xs text-fuchsia-300">
+                  {pageData.filename}, page {pageData.page}
+                </p>
+                <p className="whitespace-pre-wrap text-sm text-slate-300">{pageData.text}</p>
+              </>
+            )}
+          </div>
+        )}
       </aside>
     </div>
   );
