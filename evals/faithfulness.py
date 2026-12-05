@@ -28,7 +28,8 @@ for q in questions:
     time.sleep(2)
 
     # Ask the AI judge for a strict YES or NO
-    sources = "\n\n".join(c["text"] for c in chunks)
+        # Show the judge the sources the same way chat does, with page labels
+    sources = "\n\n".join(f"[page {c['page']}] {c['text']}" for c in chunks)
     judge_prompt = (
         "You are a strict checker. Reply with only YES or NO.\n"
         "Is every fact in the ANSWER supported by the SOURCES?\n\n"
@@ -42,7 +43,8 @@ for q in questions:
         faithful += 1
     else:
         print("NOT FAITHFUL:", q["question"])
-
+        print("  ANSWER:", answer[:300])
+        print("  VERDICT:", verdict[:200])
 db.close()
 
 # Print the result and save it without erasing other metrics
