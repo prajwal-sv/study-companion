@@ -1,6 +1,5 @@
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, func
-
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, func
 from backend.core.db.database import Base
 
 
@@ -48,3 +47,42 @@ class Chunk(Base):
     text = Column(Text)
     page = Column(Integer)
     embedding = Column(Vector(3072))
+
+
+
+
+# The quizzes table: one row per generated quiz (questions stored as JSON)
+class Quiz(Base):
+    __tablename__ = "quizzes"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    topic = Column(String)
+    difficulty = Column(String)  # easy, medium, hard
+    questions = Column(JSON)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+# The quiz_attempts table: one row per answered question
+class QuizAttempt(Base):
+    __tablename__ = "quiz_attempts"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    quiz_id = Column(Integer, ForeignKey("quizzes.id"))
+    question_id = Column(Integer)  # position of the question inside the quiz
+    user_answer = Column(String)
+    correct = Column(Boolean)
+    topic = Column(String)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+# The topic_mastery table: one score (0 to 1) per user and topic
+class TopicMastery(Base):
+    __tablename__ = "topic_mastery"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    topic = Column(String)
+    score = Column(Float)
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
