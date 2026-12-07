@@ -21,3 +21,11 @@ class QuizData(BaseModel):
 class QuizRequest(BaseModel):
     topic: str
     difficulty: Literal["easy", "medium", "hard"] = "easy"
+
+
+
+# Request body for POST /api/quiz/answer
+class AnswerRequest(BaseModel):
+    quiz_id: int
+    question_id: int
+    user_answer: str

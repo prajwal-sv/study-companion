@@ -2,8 +2,7 @@ import json
 import logging
 
 from fastapi import HTTPException
-
-from backend.core.db.models import Quiz
+from backend.core.db.models import Quiz, QuizAttempt, TopicMastery
 from backend.core.llm_gateway.embeddings import embed_texts
 from backend.core.llm_gateway.gateway import generate
 from backend.core.retrieval.search import search_chunks
@@ -82,3 +81,62 @@ def make_quiz(db, user_id, topic, difficulty):
                  for i, q in enumerate(quiz.questions)]
     return {"quiz_id": row.id, "topic": topic, "difficulty": difficulty,
             "questions": questions}
+
+
+
+
+
+LEVELS = ["easy", "medium", "hard"]
+
+
+# Move the topic score: 70% old score + 30% this answer (a new topic starts at 0.5)
+def update_mastery(db, user_id, topic, correct):
+    row = (db.query(TopicMastery)
+           .filter(TopicMastery.user_id == user_id, TopicMastery.topic == topic)
+           .first())
+    if row is None:
+        row = TopicMastery(user_id=user_id, topic=topic, score=0.5)
+        db.add(row)
+    row.score = row.score * 0.7 + (1.0 if correct else 0.0) * 0.3
+    db.commit()
+    return row.score
+
+
+# Pick the next difficulty from the last 2 answers on this topic
+def next_difficulty(db, user_id, topic, current):
+    last_two = (db.query(QuizAttempt)
+                .filter(QuizAttempt.user_id == user_id, QuizAttempt.topic == topic)
+                .order_by(QuizAttempt.id.desc())
+                .limit(2)
+                .all())
+    level = LEVELS.index(current)
+    if len(last_two) == 2 and all(a.correct for a in last_two):
+        level = min(level + 1, len(LEVELS) - 1)
+    elif len(last_two) == 2 and not any(a.correct for a in last_two):
+        level = max(level - 1, 0)
+    return LEVELS[level]
+
+
+# Check one answer, save the attempt, update mastery, suggest the next difficulty
+def check_answer(db, user_id, quiz_id, question_id, user_answer):
+    # Filtering by user_id means nobody can answer someone else's quiz
+    quiz = db.query(Quiz).filter(Quiz.id == quiz_id, Quiz.user_id == user_id).first()
+    if quiz is None or not 0 <= question_id < len(quiz.questions):
+        raise HTTPException(status_code=404, detail="Quiz or question not found")
+
+    q = quiz.questions[question_id]
+    correct = user_answer == q["answer"]
+
+    db.add(QuizAttempt(user_id=user_id, quiz_id=quiz.id, question_id=question_id,
+                       user_answer=user_answer, correct=correct, topic=quiz.topic))
+    db.commit()
+
+    score = update_mastery(db, user_id, quiz.topic, correct)
+    return {
+        "correct": correct,
+        "correct_answer": q["answer"],
+        "explanation": q["explanation"],
+        "source_page": q["source_page"],
+        "score": score,
+        "next_difficulty": next_difficulty(db, user_id, quiz.topic, quiz.difficulty),
+    }
