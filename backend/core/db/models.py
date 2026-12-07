@@ -1,5 +1,5 @@
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text, func
 from backend.core.db.database import Base
 
 
@@ -86,3 +86,27 @@ class TopicMastery(Base):
     topic = Column(String)
     score = Column(Float)
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+
+
+# The deadlines table: exams or tasks with a due date
+class Deadline(Base):
+    __tablename__ = "deadlines"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    title = Column(String)
+    due_date = Column(Date)
+
+
+# The study_plans table: a plan (tasks stored as JSON) saved after the user approves it
+class StudyPlan(Base):
+    __tablename__ = "study_plans"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    date = Column(Date)
+    tasks = Column(JSON)
+    status = Column(String, default="approved")
+    created_at = Column(DateTime, server_default=func.now())
