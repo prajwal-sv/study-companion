@@ -10,9 +10,9 @@ from backend.core.db.models import LlmUsage
 
 # Show log messages in the terminal
 logging.basicConfig(level=logging.INFO)
-# Seconds to wait after a failed try (one value per retry)
-WAITS = [2, 5, 10]
 
+
+# Save one row in llm_usage for every successful AI call
 def save_usage(feature, model, tokens_in, tokens_out, latency_ms):
     db = SessionLocal()
     row = LlmUsage(feature=feature, model=model, tokens_in=tokens_in,
@@ -41,7 +41,7 @@ def get_providers():
     return [p for p in found if p]
 
 
-# Ask one provider; returns the reply as a dict, or None if it failed
+# Ask one provider; returns (reply or None, status code or None for a timeout)
 def try_provider(provider, prompt):
     headers = {"Authorization": "Bearer " + provider["key"]}
     body = {"model": provider["model"], "messages": [{"role": "user", "content": prompt}]}
@@ -50,31 +50,32 @@ def try_provider(provider, prompt):
                               headers=headers, json=body, timeout=60)
     except httpx.TimeoutException:
         logging.warning("%s timed out", provider["model"])
-        return None
+        return None, None
     if response.status_code != 200:
         logging.warning("%s failed: status %s", provider["model"], response.status_code)
-        return None
-    return response.json()
+        return None, response.status_code
+    return response.json(), 200
 
 
-# Try every model in order; if all fail, wait a bit and go around once more
+# Try each model in order; retry once only when the server is busy (5xx or timeout)
 def generate(prompt, feature="test"):
-    for round_number in range(2):
-        for provider in get_providers():
+    for provider in get_providers():
+        for attempt in range(2):
             start = time.time()
-            data = try_provider(provider, prompt)
-            if data is None:
-                continue
-            usage = data.get("usage", {})
-            tokens_in = usage.get("promot_token", 0)
-            tokens_out = usage.get("completion_token", 0)
-            latency_ms = int((time.time() - start) * 1000)
-            save_usage(feature, provider["model"], tokens_in, tokens_out, latency_ms)
-            logging.info("LLM ok (%s): %s ms", provider["model"], latency_ms)
-            return data["choices"][0]["message"]["content"]
-        time.sleep(3)
+            data, status = try_provider(provider, prompt)
+            if data is not None:
+                usage = data.get("usage", {})
+                tokens_in = usage.get("promot_token", 0)
+                tokens_out = usage.get("completion_token", 0)
+                latency_ms = int((time.time() - start) * 1000)
+                save_usage(feature, provider["model"], tokens_in, tokens_out, latency_ms)
+                logging.info("LLM ok (%s): %s ms", provider["model"], latency_ms)
+                return data["choices"][0]["message"]["content"]
+            # 429 (quota) and 4xx (our mistake): retrying is pointless, next model
+            if status is not None and status < 500:
+                break
+            time.sleep(3)
     raise RuntimeError("All models failed (see the warnings above)")
-
 
 
 # Like generate(), but yields the answer piece by piece as the AI writes it
