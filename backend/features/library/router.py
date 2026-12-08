@@ -7,6 +7,7 @@ from backend.core.auth.current_user import get_current_user
 from backend.core.db.database import get_db
 from backend.core.db.models import Chunk, Document
 from backend.features.library.service import ingest_document
+from backend.core.rate_limit import rate_limit
 
 router = APIRouter()
 
@@ -30,7 +31,7 @@ def list_documents(user=Depends(get_current_user),db : Session = Depends(get_db)
 
 
 # POST /api/library/upload: save a PDF, add a "queued" row, start ingestion in the background
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(rate_limit("upload", 5))])
 def upload(
     file: UploadFile,
     background_tasks: BackgroundTasks,
