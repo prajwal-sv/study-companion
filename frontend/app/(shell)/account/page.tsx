@@ -1,11 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api } from "@/shared/api/client";
-
+import { api, clearToken } from "@/shared/api/client";
 // Account page: download my data (delete comes in the next step)
 export default function AccountPage() {
   const [message, setMessage] = useState("");
+    const router = useRouter();
+  const [confirmText, setConfirmText] = useState("");
 
   // Ask the backend for all my data and save it as a JSON file
   async function exportData() {
@@ -17,6 +19,16 @@ export default function AccountPage() {
       link.download = "my-study-data.json";
       link.click();
       setMessage("Your data was downloaded.");
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  }
+    // Delete my account and all my data, then leave the app
+  async function deleteAccount() {
+    try {
+      await api("/api/account/me?confirm=DELETE", { method: "DELETE" });
+      clearToken();
+      router.replace("/login");
     } catch (e) {
       setMessage((e as Error).message);
     }
@@ -36,6 +48,27 @@ export default function AccountPage() {
           className="rounded-lg bg-indigo-500 px-5 py-2 font-medium transition hover:bg-indigo-400 hover:shadow-[0_0_20px_rgba(99,102,241,0.6)]"
         >
           Export my data
+        </button>
+      </div>
+      
+            {/* Delete card: the button works only after typing DELETE */}
+      <div className="rounded-2xl border border-red-500/30 bg-white/5 p-6 shadow-[0_0_60px_rgba(239,68,68,0.25)]">
+        <p className="mb-4 text-slate-300">
+          Permanently delete your account, notes, quizzes and plans. This cannot be undone.
+          Type DELETE to confirm.
+        </p>
+        <input
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+          className="mr-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
+          placeholder="DELETE"
+        />
+        <button
+          onClick={deleteAccount}
+          disabled={confirmText !== "DELETE"}
+          className="rounded-lg bg-red-500 px-5 py-2 font-medium transition hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Delete everything
         </button>
       </div>
 
