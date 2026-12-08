@@ -2,7 +2,7 @@
 from backend.core.llm_gateway.embeddings import embed_texts
 from backend.core.llm_gateway.gateway import generate
 from backend.core.retrieval.search import search_chunks
-
+from backend.core.llm_gateway.embeddings import embed_one_cached
 # Chunks farther than this from the question count as "not related" (we tune it below)
 MAX_DISTANCE = 0.6
 NOT_FOUND = "I couldn't find that in the provided sources."
@@ -20,7 +20,7 @@ def build_prompt(question, chunks):
     )
 
 def answer_question(db, user_id, question): 
-    vector  = embed_texts([question])[0]
+    vector  = embed_one_cached(question)
     found = search_chunks(db , user_id , vector ,k=4)
 
     best_distance = found[0]["distance"] if found else None
