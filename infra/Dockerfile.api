@@ -1,0 +1,15 @@
+# Same Python version as my computer
+FROM python:3.14-slim
+
+WORKDIR /app
+
+# Install the libraries first, so Docker can reuse this step when only code changes
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the backend code (alembic.ini is for migrations later)
+COPY alembic.ini .
+COPY backend ./backend
+
+# Start the API on port 8000, reachable from outside the container
+CMD ["fastapi", "run", "backend/main.py", "--host", "0.0.0.0", "--port", "8000"]
