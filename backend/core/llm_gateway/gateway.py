@@ -66,8 +66,9 @@ def generate(prompt, feature="test"):
             data, status = try_provider(provider, prompt)
             if data is not None:
                 usage = data.get("usage", {})
-                tokens_in = usage.get("promot_token", 0)
-                tokens_out = usage.get("completion_token", 0)
+                                # Groq calls these prompt_tokens and completion_tokens
+                tokens_in = usage.get("prompt_tokens", 0)
+                tokens_out = usage.get("completion_tokens", 0)
                 latency_ms = int((time.time() - start) * 1000)
                 save_usage(feature, provider["model"], tokens_in, tokens_out, latency_ms)
                 logging.info("LLM ok (%s): %s ms", provider["model"], latency_ms)
