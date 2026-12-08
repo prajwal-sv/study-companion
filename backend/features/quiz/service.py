@@ -2,6 +2,7 @@ import json
 import logging
 
 from fastapi import HTTPException
+
 from backend.core.db.models import Quiz, QuizAttempt, TopicMastery
 from backend.core.llm_gateway.embeddings import embed_texts
 from backend.core.llm_gateway.gateway import generate

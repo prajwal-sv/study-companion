@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from backend.core.db.models import QuizAttempt, TopicMastery
 
@@ -17,7 +17,7 @@ def get_streak(db, user_id):
     rows = db.query(QuizAttempt.created_at).filter(QuizAttempt.user_id == user_id).all()
     days = {row[0].date() for row in rows}
 
-    day = datetime.now(timezone.utc).date()
+    day = datetime.now(UTC).date()
     if day not in days:
         day = day - timedelta(days=1)
 
