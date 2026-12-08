@@ -52,7 +52,8 @@ def try_provider(provider, prompt):
         logging.warning("%s timed out", provider["model"])
         return None, None
     if response.status_code != 200:
-        logging.warning("%s failed: status %s", provider["model"], response.status_code)
+        logging.warning("%s failed: status %s %s", provider["model"],
+                        response.status_code, response.text[:300])
         return None, response.status_code
     return response.json(), 200
 
