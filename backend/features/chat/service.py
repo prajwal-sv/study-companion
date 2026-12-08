@@ -1,4 +1,8 @@
 # The business logic lives here; routes call these functions
+import hashlib
+import json
+
+from backend.core.redis_client import get_redis
 from backend.core.llm_gateway.embeddings import embed_texts
 from backend.core.llm_gateway.gateway import generate
 from backend.core.retrieval.search import search_chunks
@@ -19,26 +23,29 @@ def build_prompt(question, chunks):
         f"SOURCES:\n{sources}\n\nQUESTION: {question}"
     )
 
-def answer_question(db, user_id, question): 
-    vector  = embed_one_cached(question)
-    found = search_chunks(db , user_id , vector ,k=4)
+# Answer a question; repeated questions come from Redis for 10 minutes
+def answer_question(db, user_id, question):
+    key = f"answer:{user_id}:" + hashlib.sha256(question.encode()).hexdigest()
+    r = get_redis()
 
-    best_distance = found[0]["distance"] if found else None
+    # Return the saved answer if we have one
+    saved = r.get(key)
+    if saved:
+        return json.loads(saved)
 
-    chunks  = [c for c in found if c["distance"] <= MAX_DISTANCE]
+    # Otherwise search the notes and ask the AI
+    chunks = find_chunks(db, user_id, question)
+    if not chunks:
+        return {"answer": NOT_FOUND, "citations": []}
 
-    if not chunks  :
-        return {"answer": NOT_FOUND, "citations": [], "best_distance": best_distance}
+    result = {
+        "answer": generate(build_prompt(question, chunks), feature="chat"),
+        "citations": make_citations(chunks),
+    }
 
-    answer = generate(build_prompt(question,chunks),feature="chat")
-
-    citations = [] 
-    for c in chunks :
-        item = {"document_id": c["document_id"], "page": c["page"]}
-        if item not in citations:
-            citations.append(item)
-
-    return {"answer": answer, "citations": citations, "best_distance": best_distance}
+    # Save it for 10 minutes
+    r.set(key, json.dumps(result), ex=600)
+    return result
 
 # Find the chunks that are close enough to the question (can be an empty list)
 def find_chunks(db, user_id, question):
