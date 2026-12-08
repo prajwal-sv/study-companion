@@ -5,9 +5,20 @@ from backend.core.config import get_setting
 # The free Google model that turns text into numbers
 EMBED_MODEL = "gemini-embedding-001"
 
+
+# Read an embeddings setting; if it is missing, use the chat setting instead
+def embed_setting(name, fallback):
+    try:
+        value = get_setting(name)
+    except Exception:
+        value = None
+    return value or get_setting(fallback)
+
+
+# Turn a list of texts into a list of vectors (embeddings use their own URL and key)
 def embed_texts(texts):
-    url = get_setting("LLM_BASE_URL") + "/embeddings"
-    headers = {"Authorization": "Bearer " + get_setting("LLM_API_KEY")}
+    url = embed_setting("EMBED_BASE_URL", "LLM_BASE_URL") + "/embeddings"
+    headers = {"Authorization": "Bearer " + embed_setting("EMBED_API_KEY", "LLM_API_KEY")}
 
     vectors = []
     # Send at most 50 texts per request to stay inside the free limits
