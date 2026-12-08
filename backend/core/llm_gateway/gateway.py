@@ -10,6 +10,8 @@ from backend.core.db.models import LlmUsage
 
 # Show log messages in the terminal
 logging.basicConfig(level=logging.INFO)
+# Seconds to wait after a failed try (one value per retry)
+WAITS = [2, 5, 10]
 
 def save_usage(feature, model, tokens_in, tokens_out, latency_ms):
     db = SessionLocal()
@@ -20,43 +22,58 @@ def save_usage(feature, model, tokens_in, tokens_out, latency_ms):
     db.close()
 
 
-def generate(prompt , feature="test"):
-    model = get_setting("LLM_MODEL")
-    url = get_setting("LLM_BASE_URL") + "/chat/completions"
-    headers = {"Authorization": "Bearer " + get_setting("LLM_API_KEY")}
-    body = {"model": model, "messages": [{"role": "user", "content": prompt}]}
+# Read one provider (url, key, model) from .env; None if one setting is missing
+def read_provider(prefix):
+    try:
+        provider = {
+            "url": get_setting(prefix + "_BASE_URL"),
+            "key": get_setting(prefix + "_API_KEY"),
+            "model": get_setting(prefix + "_MODEL"),
+        }
+    except Exception:
+        return None
+    return provider if all(provider.values()) else None
 
-        # Try up to 3 times; a timeout or an error status both count as a failed try
-    response = None
-    for attempt in range(3):
-        start = time.time()
-        response = None
-        try:
-            response = httpx.post(url, headers=headers, json=body, timeout=120)
-        except httpx.TimeoutException:
-            logging.warning("Try %s timed out", attempt + 1)
-            continue
-        if response.status_code == 200:
-            break
-        logging.warning("Try %s failed: status %s", attempt + 1, response.status_code)
 
-    # All 3 tries failed: stop with a clear message
-    if response is None:
-        raise RuntimeError("LLM call timed out 3 times")
+# The providers that are set up in .env, in the order they are tried
+def get_providers():
+    found = [read_provider(prefix) for prefix in ["LLM", "LLM2", "LLM3"]]
+    return [p for p in found if p]
+
+
+# Ask one provider; returns the reply as a dict, or None if it failed
+def try_provider(provider, prompt):
+    headers = {"Authorization": "Bearer " + provider["key"]}
+    body = {"model": provider["model"], "messages": [{"role": "user", "content": prompt}]}
+    try:
+        response = httpx.post(provider["url"] + "/chat/completions",
+                              headers=headers, json=body, timeout=60)
+    except httpx.TimeoutException:
+        logging.warning("%s timed out", provider["model"])
+        return None
     if response.status_code != 200:
-        raise RuntimeError(f"LLM call failed: {response.status_code} {response.text}")
+        logging.warning("%s failed: status %s", provider["model"], response.status_code)
+        return None
+    return response.json()
 
-    data = response.json()
-    usage = data.get("usage" ,{})
-    tokens_in = usage.get("promot_token",0)
-    tokens_out = usage.get("completion_token",0)
-    latency_ms = int((time.time()-start)*1000)
 
-    save_usage(feature, model, tokens_in, tokens_out, latency_ms)
-    
-    logging.info("LLM ok: %s tokens in, %s out, %s ms", tokens_in, tokens_out, latency_ms)
-
-    return data["choices"][0]["message"]["content"]
+# Try every model in order; if all fail, wait a bit and go around once more
+def generate(prompt, feature="test"):
+    for round_number in range(2):
+        for provider in get_providers():
+            start = time.time()
+            data = try_provider(provider, prompt)
+            if data is None:
+                continue
+            usage = data.get("usage", {})
+            tokens_in = usage.get("promot_token", 0)
+            tokens_out = usage.get("completion_token", 0)
+            latency_ms = int((time.time() - start) * 1000)
+            save_usage(feature, provider["model"], tokens_in, tokens_out, latency_ms)
+            logging.info("LLM ok (%s): %s ms", provider["model"], latency_ms)
+            return data["choices"][0]["message"]["content"]
+        time.sleep(3)
+    raise RuntimeError("All models failed (see the warnings above)")
 
 
 
