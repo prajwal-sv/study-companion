@@ -2,5 +2,7 @@
   "hit_rate": 0.9090909090909091,
   "k": 4,
   "citation_correctness": 0.9090909090909091,
-  "faithfulness": 0.8181818181818182
+  "faithfulness": 0.8181818181818182,
+  "quiz_validity": 1.0,
+  "planner_tool_use": 0.0
 }

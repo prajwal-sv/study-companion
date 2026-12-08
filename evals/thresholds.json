@@ -1,5 +1,6 @@
 {
   "hit_rate": 0.8,
   "citation_correctness": 0.8,
-  "faithfulness": 0.8
+  "faithfulness": 0.8,
+  "quiz_validity": 0.8
 }
