@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from backend.core.auth.current_user import get_current_user
 from backend.core.db.database import get_db
 from backend.core.db.models import Chunk, Document
-from backend.features.library.service import ingest_document
 from backend.core.rate_limit import rate_limit
+from backend.features.library.service import delete_document, ingest_document
 
 router = APIRouter()
 
@@ -68,6 +68,15 @@ def upload(
     background_tasks.add_task(ingest_document, doc.id)
 
     return {"id": doc.id, "filename": doc.filename, "status": doc.status}
+
+
+@router.delete("/documents/{document_id}")
+def remove_document(
+    document_id: int,
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return delete_document(db, user.id, document_id)
 
 
 

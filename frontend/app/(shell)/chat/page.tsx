@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, BASE, getToken } from "@/shared/api/client";
 
 type Doc = { id: number; filename: string };
@@ -14,7 +14,8 @@ export default function ChatPage() {
   const [citations, setCitations] = useState<Citation[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-    // Which source card is open in the viewer
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  // Which source card is open in the viewer
   const [selected, setSelected] = useState<Citation | null>(null);
   // The documents list (same cache as the Library page), used to show file names
   const { data: docs } = useQuery<Doc[]>({
@@ -27,6 +28,11 @@ export default function ChatPage() {
     queryFn: () => api(`/api/library/page?document_id=${selected!.document_id}&page=${selected!.page}`),
     enabled: selected !== null,
   });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+  }, [answer, asked, error]);
+
   // Send the question and read the answer piece by piece
   async function ask() {
     if (!question.trim() || loading) return;
@@ -67,14 +73,13 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="grid h-[calc(100vh-4rem)] grid-cols-3 gap-6">
-      {/* Left side: the conversation and the input box */}
-      <div className="col-span-2 flex flex-col">
-        <h1 className="mb-4 bg-gradient-to-r from-indigo-400 to-fuchsia-400 bg-clip-text text-3xl font-bold text-transparent">
+    <div className="chat-layout">
+      <section aria-label="Conversation" className="chat-conversation">
+        <h1 className="chat-title bg-gradient-to-r from-indigo-400 to-fuchsia-400 bg-clip-text text-3xl font-bold text-transparent">
           Chat
         </h1>
 
-        <div className="flex-1 space-y-4 overflow-y-auto">
+        <div className="chat-messages space-y-4">
           {/* Empty state before the first question */}
           {!asked && <p className="mt-20 text-center text-slate-400">Ask anything about your notes.</p>}
 
@@ -92,29 +97,30 @@ export default function ChatPage() {
             </div>
           )}
           {error && <p className="text-sm text-red-400">{error}</p>}
+          <div aria-hidden="true" ref={messagesEndRef} />
         </div>
 
-        <div className="mt-4 flex gap-3">
+        <div className="chat-composer">
           <input
+            aria-label="Ask a question about your notes"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && ask()}
             placeholder="Ask a question..."
-            className="flex-1 rounded-lg border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-indigo-400 focus:shadow-[0_0_20px_rgba(99,102,241,0.5)]"
+            className="chat-input rounded-lg border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-indigo-400 focus:shadow-[0_0_20px_rgba(99,102,241,0.5)]"
           />
           <button
             onClick={ask}
             disabled={loading}
             className="rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-6 font-semibold transition hover:scale-105 hover:shadow-[0_0_30px_rgba(217,70,239,0.6)] disabled:opacity-50"
+            type="button"
           >
             Ask
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Right side: the sources used for the answer */}
-           {/* Right side: the sources used for the answer, and the viewer for the clicked one */}
-      <aside className="space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-white/5 p-5">
+      <aside aria-label="Sources" className="chat-sources space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-white/5 p-5">
         <h2 className="font-semibold text-indigo-300">Sources</h2>
         {citations.length === 0 && <p className="text-sm text-slate-400">Sources appear here after an answer.</p>}
         {citations.map((c, i) => (

@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, clearToken } from "@/shared/api/client";
-// Account page: download my data (delete comes in the next step)
+
 export default function AccountPage() {
   const [message, setMessage] = useState("");
-    const router = useRouter();
+  const router = useRouter();
   const [confirmText, setConfirmText] = useState("");
 
   // Ask the backend for all my data and save it as a JSON file
@@ -23,7 +23,12 @@ export default function AccountPage() {
       setMessage((e as Error).message);
     }
   }
-    // Delete my account and all my data, then leave the app
+
+  function logout() {
+    clearToken();
+    router.replace("/login");
+  }
+
   async function deleteAccount() {
     try {
       await api("/api/account/me?confirm=DELETE", { method: "DELETE" });
@@ -69,6 +74,18 @@ export default function AccountPage() {
           className="rounded-lg bg-red-500 px-5 py-2 font-medium transition hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Delete everything
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
+        <h2 className="mb-2 text-lg font-semibold">Sign out</h2>
+        <p className="mb-4 text-slate-300">Sign out of Study Companion on this device.</p>
+        <button
+          onClick={logout}
+          className="rounded-lg border border-white/15 px-5 py-2 font-medium transition hover:border-indigo-400/50 hover:bg-white/10"
+          type="button"
+        >
+          Log out
         </button>
       </div>
 

@@ -17,9 +17,10 @@ const colors: Record<string, string> = {
 export default function LibraryPage() {
   const queryClient = useQueryClient();
   const [dragging, setDragging] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
 
   // Load the documents; keep refreshing every 2 seconds while any is still processing
-  const { data: docs, isLoading } = useQuery<Doc[]>({
+  const { data: docs, isLoading, error: documentsError } = useQuery<Doc[]>({
     queryKey: ["documents"],
     queryFn: () => api("/api/library/documents"),
     refetchInterval: (query) =>
@@ -34,6 +35,16 @@ export default function LibraryPage() {
       return api("/api/library/upload", { method: "POST", body: form });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["documents"] }),
+  });
+
+  const remove = useMutation({
+    mutationFn: (documentId: number) =>
+      api(`/api/library/documents/${documentId}`, { method: "DELETE" }),
+    onSuccess: (_result, documentId) => {
+      queryClient.removeQueries({ queryKey: ["page", documentId] });
+      setConfirmingId(null);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["documents"] }),
   });
 
   // Start the upload for the first picked or dropped file
@@ -74,6 +85,8 @@ export default function LibraryPage() {
         </div>
       )}
       {upload.error && <p className="text-sm text-red-400">{upload.error.message}</p>}
+      {remove.error && <p className="text-sm text-red-400" role="alert">{remove.error.message}</p>}
+      {documentsError && <p className="text-sm text-red-400" role="alert">{documentsError.message}</p>}
 
       {/* Skeleton while loading, empty state when there are no documents */}
       {isLoading && [1, 2, 3].map((n) => <div key={n} className="h-14 animate-pulse rounded-xl bg-white/10" />)}
@@ -81,14 +94,55 @@ export default function LibraryPage() {
 
       {/* The document list; each row fades in a little after the previous one */}
       {docs?.map((d, i) => (
-        <div
+        <article
+          aria-label={d.filename}
           key={d.id}
           style={{ animationDelay: `${i * 80}ms` }}
-          className="fade-up flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-5 py-4 transition hover:border-indigo-400/50 hover:shadow-[0_0_25px_rgba(99,102,241,0.3)]"
+          className="fade-up rounded-xl border border-white/10 bg-white/5 px-5 py-4 transition hover:border-indigo-400/50 hover:shadow-[0_0_25px_rgba(99,102,241,0.3)]"
         >
-          <span>{d.filename}</span>
-          <span className={`rounded-full px-3 py-1 text-xs ${colors[d.status] ?? ""}`}>{d.status}</span>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 break-all">{d.filename}</span>
+            <div className="flex items-center gap-3">
+              <span className={`rounded-full px-3 py-1 text-xs ${colors[d.status] ?? ""}`}>{d.status}</span>
+              <button
+                aria-label={`Delete ${d.filename}`}
+                className="rounded-lg border border-red-400/20 px-3 py-1.5 text-xs text-red-300 transition hover:border-red-400/50 hover:bg-red-500/10 disabled:cursor-wait disabled:opacity-50"
+                disabled={remove.isPending}
+                onClick={() => {
+                  remove.reset();
+                  setConfirmingId(d.id);
+                }}
+                type="button"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+
+          {confirmingId === d.id && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+              <p className="text-sm text-slate-300">Delete this PDF and its indexed notes? This action cannot be undone.</p>
+              <div className="flex gap-2">
+                <button
+                  className="rounded-lg px-3 py-2 text-xs text-slate-300 transition hover:bg-white/10 disabled:opacity-50"
+                  disabled={remove.isPending}
+                  onClick={() => setConfirmingId(null)}
+                  type="button"
+                >
+                  Cancel
+                </button>
+                <button
+                  className="rounded-lg bg-red-500/80 px-3 py-2 text-xs font-medium text-white transition hover:bg-red-500 disabled:cursor-wait disabled:opacity-50"
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(d.id)}
+                  type="button"
+                >
+                  {remove.isPending ? "Deleting..." : "Confirm delete"}
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
       ))}
     </div>
   );
