@@ -12,6 +12,8 @@ router = APIRouter()
 
 # Folder where uploaded files are saved
 UPLOAD_FOLDER = "uploads"
+# Biggest file we accept (10 MB)
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 # GET /api/library/documents: only for logged-in users, empty list for now
@@ -38,7 +40,14 @@ def upload(
     # Only PDFs are allowed for now
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
+        # Read the file once; reading one extra byte tells us if it is too big
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File is too big (max 10 MB)")
 
+    # A real PDF always starts with these 4 characters
+    if not data.startswith(b"%PDF"):
+        raise HTTPException(status_code=400, detail="This is not a real PDF file")
     # Create the row first, so we get an id to use as the saved file name
     doc = Document(user_id=user.id, filename=file.filename, type="pdf", status="queued")
     db.add(doc)
@@ -48,7 +57,7 @@ def upload(
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     path = f"{UPLOAD_FOLDER}/{doc.id}.pdf"
     with open(path, "wb") as f:
-        f.write(file.file.read())
+        f.write(data)
 
     # Remember where the file is stored
     doc.storage_url = path
