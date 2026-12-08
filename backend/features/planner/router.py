@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-
+from backend.core.rate_limit import rate_limit
 from backend.core.auth.current_user import get_current_user
 from backend.core.db.database import get_db
 from backend.features.planner.schemas import DeadlineRequest, PlanData
@@ -18,7 +18,8 @@ def create_deadline(data: DeadlineRequest, user=Depends(get_current_user),
 
 
 # GET /api/planner/proposal: the agent proposes a plan (nothing is saved)
-@router.get("/proposal")
+# The agent makes several AI calls per plan: 3 per minute
+@router.get("/proposal", dependencies=[Depends(rate_limit("planner", 3))])
 def proposal(user=Depends(get_current_user), db: Session = Depends(get_db)):
     return make_proposal(db, user.id)
 
