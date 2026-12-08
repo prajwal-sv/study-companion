@@ -1,10 +1,9 @@
-# Run lint and tests on every push and pull request; evals only when started by hand
+# Run lint and tests on every push and pull request (no AI calls, no tokens)
 name: CI
 
 on:
   push:
   pull_request:
-  workflow_dispatch:
 
 jobs:
   lint:
@@ -43,4 +42,13 @@ jobs:
       JWT_SECRET: ci-secret-that-is-long-enough-for-tests-1234
       LLM_BASE_URL: https://example.com
       LLM_API_KEY: dummy
-      LLM_MODEL:
+      LLM_MODEL: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      # Install your packages, create the tables, run the tests
+      - run: pip install -r requirements.txt
+      - run: alembic upgrade head
+      - run: python -m pytest -q
