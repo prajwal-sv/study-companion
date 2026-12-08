@@ -1,4 +1,7 @@
 # The business logic lives here; routes call these functions
+import os
+from backend.core.redis_client import get_redis
+
 from backend.core.db.models import (
     Deadline,
     Document,
@@ -28,3 +31,26 @@ def export_data(db, user):
         "deadlines": rows_of(db, Deadline, user.id, ["title", "due_date"]),
         "study_plans": rows_of(db, StudyPlan, user.id, ["date", "tasks", "status"]),
     }
+
+# Delete everything the user owns (rows, saved PDFs, Redis keys), then the user
+def delete_account(db, user_id):
+    # Remember the saved PDF paths before the rows are gone
+    paths = [d.storage_url for d in db.query(Document).filter(Document.user_id == user_id)]
+
+    # Children first, then the user (order matters because of the foreign keys)
+    for model in [QuizAttempt, Quiz, TopicMastery, Deadline, StudyPlan,
+                  Chunk, Document, LlmUsage]:
+        db.query(model).filter(model.user_id == user_id).delete()
+    db.query(User).filter(User.id == user_id).delete()
+    db.commit()
+
+    # Remove the uploaded files from disk
+    for path in paths:
+        if path and os.path.exists(path):
+            os.remove(path)
+
+    # Remove this user's cached answers and rate-limit counters
+    r = get_redis()
+    for pattern in [f"answer:{user_id}:*", f"rate:*:{user_id}"]:
+        for key in r.scan_iter(pattern):
+            r.delete(key)
