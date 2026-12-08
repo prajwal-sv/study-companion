@@ -11,7 +11,8 @@ router = APIRouter()
 
 # POST /api/quiz/generate: make a quiz from the logged-in user's notes
 # Making a quiz uses the AI: 5 per minute
-@router.post("/generate", dependencies=[Depends(rate_limit("quiz-generate", 5))])
+@router.post("/generate", dependencies=[Depends(rate_limit("quiz-generate", 5)),
+                                        Depends(rate_limit("ai-day", 50, 86400))])
 def generate_quiz(data: QuizRequest, user=Depends(get_current_user),
                   db: Session = Depends(get_db)):
     return make_quiz(db, user.id, data.topic, data.difficulty)

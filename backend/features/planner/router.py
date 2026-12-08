@@ -19,7 +19,8 @@ def create_deadline(data: DeadlineRequest, user=Depends(get_current_user),
 
 # GET /api/planner/proposal: the agent proposes a plan (nothing is saved)
 # The agent makes several AI calls per plan: 3 per minute
-@router.get("/proposal", dependencies=[Depends(rate_limit("planner", 3))])
+@router.get("/proposal", dependencies=[Depends(rate_limit("planner", 3)),
+                                       Depends(rate_limit("ai-day", 50, 86400))])
 def proposal(user=Depends(get_current_user), db: Session = Depends(get_db)):
     return make_proposal(db, user.id)
 

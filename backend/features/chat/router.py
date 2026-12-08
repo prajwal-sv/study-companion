@@ -27,7 +27,9 @@ class Question(BaseModel):
 
 # POST /api/chat/ask: answer a question from the logged-in user's notes
 # At most 10 questions per minute per user
-@router.post("/ask", dependencies=[Depends(rate_limit("chat", 10))])
+# 10 per minute, and 50 AI requests per day in total
+@router.post("/ask", dependencies=[Depends(rate_limit("chat", 10)),
+                                   Depends(rate_limit("ai-day", 50, 86400))])
 def ask(data: Question, user=Depends(get_current_user), db: Session = Depends(get_db)):
     return answer_question(db, user.id, data.question)
 
@@ -39,7 +41,8 @@ def sse(data):
 
 # POST /api/chat/stream: same as /ask, but the answer arrives piece by piece
 # Same limit for the streaming version
-@router.post("/stream", dependencies=[Depends(rate_limit("chat", 10))])
+@router.post("/stream", dependencies=[Depends(rate_limit("chat", 10)),
+                                      Depends(rate_limit("ai-day", 50, 86400))])
 def stream(data: Question, user=Depends(get_current_user), db: Session = Depends(get_db)):
     # Search the database first, so the stream itself does not need the database
     chunks = find_chunks(db, user.id, data.question)
@@ -54,3 +57,4 @@ def stream(data: Question, user=Depends(get_current_user), db: Session = Depends
         yield sse({"citations": make_citations(chunks)})
 
     return StreamingResponse(events(), media_type="text/event-stream")
+
